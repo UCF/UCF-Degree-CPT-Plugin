@@ -46,12 +46,19 @@ The standard layout is therefore the most important decision we make before laun
 
 The twelve-tab field form on every degree goes away. That includes Program at a Glance, Deadlines, Start Your Application, Course Overview, Quotes, Skills, Admission Requirements, UCF Online, News and the rest. Their jobs are now done by sections on the page itself, edited where we can see them. The few per-degree settings that remain move into the editor's sidebar: the undergraduate Slate ID for Request Information, the controls that tell the import to leave a degree alone, and the list of that degree's overrides.
 
-The new site also starts fresh. We are not moving the current degree pages over. If we bring curated content across later, that will be a separate project, and it will follow the approach described here.
+## Bringing our current pages over
+
+The new site doesn't start from scratch. The challenge isn't the Search Service data, because a fresh import rebuilds all of it. It's the writing we've put into the current pages over the years: custom descriptions, course overviews, skills, admission copy and curated quotes. None of it exists anywhere else, so it moves to the new site with us, converted into sections on the matching degree pages.
+
+That happens in three steps. First, every program is imported with the standard layout and the Search Service's text, so each degree has a complete page. Second, our existing content comes over and replaces that default text wherever we have something better. A custom description replaces the catalog one, and a curated course overview lands where that section belongs. Third, we review the migrated pages and make whatever updates each one needs. The migration gives us a list of what changed on every degree, which tells us where to look first.
+
+**Before the migration runs, we sign off on where each of today's fields ends up on the new pages.** That decision is ours, and it determines what carries over.
 
 ## What we still need to decide
 
 - **How we correct Search Service data.** Since fixes to facts belong in the Search Service, we need a named process for requesting corrections. Overrides cover the urgent cases on a single page, but we still need to agree on when an override is the right call and when a correction should go to the Search Service instead.
 - **Where the line falls between facts and words.** We're treating careers as words and admission requirements as a fact. Either could go the other way, and admission requirements may need overrides like deadlines do.
+- **What carries over, and where it goes.** We need to map each of today's degree fields to a section on the new pages. We also need to decide what happens to content on degrees that no longer exist, such as retired programs.
 - **The standard layout.** We need to decide which sections it includes and in what order.
 - **Which sections every degree must keep.** We can lock a section so it can be moved but not deleted. Our plan is to start with no locks and add them only if we find we need them.
 

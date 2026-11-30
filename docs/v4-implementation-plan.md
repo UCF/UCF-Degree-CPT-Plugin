@@ -4,7 +4,7 @@ Draft · `rc-v4.0.0` · November 20, 2026
 
 ## What v4 is
 
-v4 is not an upgrade path for the current site. It is a clean break: a degree plugin for the new website, which runs on a block theme. Nothing in v4 has to keep working on Main-Site-Theme. We will not migrate existing degree content into it, and any later migration will be a separate project that follows the rules this release sets.
+v4 is not an upgrade path for the current site. It is a clean break: a degree plugin for the new website, which runs on a block theme. Nothing in v4 has to keep working on Main-Site-Theme. The content does carry over. The curated content on the current site, especially custom descriptions, moves to the new site through a migration that converts it into v4 blocks, after the new site's first import (see "Migrating existing content").
 
 That frees us from the parts of v3 that only exist for history. Today an import copies about 30 Search Service values per degree into ACF fields, most of them written by Main-Site-Theme's import filter rather than by this plugin. About 35 more ACF fields hold editorial content, and theme templates put the page together from both. In v4 the plugin provides the whole degree experience: the post type, a default layout that every new degree starts from, the blocks that render Search Service facts, and patterns for editorial content. Postmeta shrinks to what we need to identify, list and search degrees. Facts such as tuition and deadlines are read from the Search Service when a page renders, through a cache. Program text such as the description is copied into the page once, when the degree is created, and belongs to WordPress from then on. ACF is no longer a dependency.
 
@@ -250,6 +250,26 @@ The degree search REST routes (`/degrees`, `/program-types`, `/colleges`, `/inte
 
 The current site and the other properties (Online, Colleges) stay on 3.x, pinned with `^3` in Composer. We keep a `v3` maintenance branch for security fixes until those sites move.
 
+## Migrating existing content
+
+The risk in moving to the new site isn't losing data from the Search Service, because a fresh import rebuilds all of that. It's losing the writing the content team has put into the current pages over the years: custom descriptions, course overviews, skills, admission copy, curated quotes and the rest of the editorial fields. None of it exists anywhere else, so the migration's job is to carry it over and convert it into v4 blocks on the matching degree pages.
+
+The migration runs in three steps:
+
+1. **Initial import.** The v4 importer creates every program on the new site with the default layout and the program text seeded from the Search Service, as described above. Every degree has a complete page before any old content arrives.
+2. **Content import.** The migration brings over the current site's content and replaces the seeded defaults where we have something better. A custom description replaces the seeded description in its slot. Curated editorial fields become the matching editorial pattern, such as Course Overview or Skills, placed where that section belongs in the layout. Where the current site has nothing curated for a section, the seeded content stays.
+3. **Editorial review.** Content editors go through the migrated pages and make whatever updates each one needs. Converted content won't always land cleanly, and some of it will be out of date.
+
+A few rules keep that safe:
+
+- **Degrees are matched by plan and subplan code.** The current site stores `degree_plan_code` and `degree_subplan_code` on every degree, and those codes are the same in every environment. Post IDs, slugs and Search Service IDs are not used for matching.
+- **v4 doesn't read ACF.** A WP-CLI export runs on the current site and writes each degree's content and editorial fields to JSON. `wp degrees migrate` reads that file on the new site. The ACF dependency stays on the old side, and the migration code can leave the plugin once the move is done.
+- **Migrated degrees count as edited.** The migration leaves `_ucf_degree_layout_hash` alone, so `wp degrees layout reset --only-untouched` never overwrites migrated content. `_ucf_degree_migrated` records what was brought over for each degree.
+- **Every run produces a review list.** `wp degrees migrate --dry-run` and the real run both report, for each degree, which sections were replaced and which kept the seeded default. They also list current-site degrees with no matching program on the new site, such as retired programs, so nothing is dropped silently. Step 3 works from that list.
+- **Re-running is safe.** The migration skips any degree edited since it was migrated, so it can run again after fixes to the mapping without undoing review work.
+
+What follows from this section: the migration is its own phase, after the default layout and editorial patterns exist. It needs a field-by-field map from v3's editorial fields to v4 sections, and the content team signs off on that map before the migration runs.
+
 ## Phases
 
 1. **Foundation.** Strip out the items listed under "What v4 removes", set up `@wordpress/scripts`, build `UCF_Degree_Search_Service` with its constant and option resolution and `wp degrees service`, register the new meta, make REST unconditional for the post type, and build the sidebar panel and settings screen. Bump the minimum to WordPress 6.8. *Done when:* a degree opens in the block editor on a block theme, the panel saves the import flags, and `wp degrees service` reports the right service and source for both a constant and an option.
@@ -257,7 +277,8 @@ The current site and the other properties (Online, Colleges) stay on 3.x, pinned
 3. **Importer.** Switch to lean meta, move the theme's former responsibilities into the plugin, fill the cache during import, write the default layout with seeded program text into new posts, and remove the description writeback. The layout pattern starts as a stub with the program-text slots here, and is filled out in Phase 5. *Done when:* a fresh import from a non-production service into an empty site produces degrees that carry only v4 keys, a full cache from that host, and the default layout with each program's own text in it. A second import, after the Search Service text changes, must leave `post_content` and the excerpt unchanged. Switching the configured service then refetches every degree from the new host and re-matches them by plan and subplan code.
 4. **Blocks.** Build them in this order: `program-details`, `tuition`, `deadlines`, `application-requirements`, `apply-button`, `request-info`, `outcomes`, `projections`, `subplans`, then JSON-LD. The first three ship with their override controls. *Done when:* each block renders from the cache in the post editor and on the front end, shows placeholder content when no degree is in context, drops out entirely when its data is empty, and takes styles from `theme.json`. An override must show on the page, in the search API and in JSON-LD, sit next to the Search Service value in the editor, and clear back to it.
 5. **Template, layout and patterns.** Add the frame template, the full default layout, the shared-content settings and starter synced patterns, the `wp degrees layout` commands and the editorial patterns. This phase is done with the new theme in hand. *Done when:* an imported degree and an Add New degree both open with the full default layout, and an editor can reorder deadlines and outcomes on one degree without affecting any other. Editing a shared synced pattern must update every degree that references it, and `layout reset --only-untouched` must rewrite only degrees nobody has edited.
-6. **Release.** Update the readme, Composer version and changelog, and document the meta keys, filters and the `ucf_degree_get_program()` helper for other teams.
+6. **Migration.** Build the current-site export and `wp degrees migrate`, using the field map the content team approved. Run it against a copy of the current site, following the three steps in "Migrating existing content". *Done when:* a full import followed by a migration produces every degree with its curated content in place, seeded defaults wherever nothing was curated, and a review report that accounts for every current-site degree. A second run must change nothing.
+7. **Release.** Update the readme, Composer version and changelog, and document the meta keys, filters and the `ucf_degree_get_program()` helper for other teams.
 
 ## Open questions
 
@@ -265,6 +286,8 @@ The current site and the other properties (Online, Colleges) stay on 3.x, pinned
 - **What do the new theme's template parts look like?** We need the `header` and `footer` slugs, and whether the theme's `theme.json` will style the `ucf-degree/*` blocks or expects the plugin to ship more than structural CSS.
 - **Are careers and application requirements drawn on the right side of the line?** This plan treats careers as program text, seeded once, and application requirements as a live fact with no override. Either could reasonably go the other way. Requirements in particular could take an override like deadlines, if programs hit the same kind of exceptions.
 - **Does anything else read descriptions from the Search Service?** With the writeback gone, the Search Service keeps the catalog text while our pages carry our own. If another site or service expects our edited descriptions there, we need a replacement for the writeback that sends text rather than block markup.
+- **How does each v3 editorial field map to v4?** Most fields have an obvious home in an editorial pattern, but some, like per-degree badges or deadline fallback overrides, may not. The content team decides which fields carry over and where. That decision also settles what "where appropriate" means in step 2 of the migration.
+- **What happens to current-site degrees with no match?** Retired or renamed programs won't exist on the new site after the initial import. We need to decide whether their content is archived, redirected or dropped.
 - **Should any blocks be locked against removal?** We plan to start with none (see "Guardrails"). Content leads may already know of blocks every degree must keep.
 - **Will the new site use Relevanssi?** If it does, the `/degrees/relevanssi` route stays. Program text now lives in `post_content`, so Relevanssi indexes it without extra work.
 - **What are the new platform's WordPress and PHP versions?** They set the minimums we declare.
