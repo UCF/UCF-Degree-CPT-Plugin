@@ -1,6 +1,6 @@
 # UCF Degree CPT v4.0.0: Implementation Plan
 
-Draft · `rc-v4.0.0` · November 20, 2026
+Approved · `rc-v4.0.0` · Updated November 30, 2026
 
 ## What v4 is
 
@@ -17,7 +17,7 @@ The rest of this document describes that end state and the order we build it in.
 - **The layout is copied once.** Imports after the first never touch `post_content`, so nothing an editor writes or rearranges is overwritten.
 - **Some facts can be overridden.** Credit hours, tuition and deadlines accept a value entered in WordPress, which replaces the Search Service value on that degree until someone clears it. Some programs need a range of credit hours, or a deadline exception that the Search Service data can't express. An override covers those cases without turning the whole block into static text.
 - **Custom blocks are for data only.** A custom block exists only when it renders Search Service facts or taxonomy data. Each data block renders its own section heading, so a degree with no outcomes or deadlines drops the whole section and doesn't leave an empty heading behind.
-- **Presentation follows block-theme conventions.** Blocks declare block supports (color, spacing, typography, border) and are styled through `theme.json` `styles.blocks`. The plugin ships only structural CSS. Interactive pieces, such as the request-info dialog and deadline tabs, use the Interactivity API with a native `<dialog>` element rather than Bootstrap.
+- **Blocks ship styled, and the theme can restyle them.** Every block looks finished with no theme help. Its default styles read the new theme's tokens where we know they exist, and fall back to values of our own. They are written at zero specificity, so any theme rule wins without a fight (see "Styles"). Interactive pieces, such as the request-info dialog and deadline tabs, use the Interactivity API with a native `<dialog>` element rather than Bootstrap.
 - **The Search Service is the source of truth for facts, and postmeta is a cache of it.** A page render never waits on the Search Service when a cached copy exists. WordPress is the source of truth for program text and for overrides.
 - **Meta and option names get a clean namespace.** Since nothing upgrades in place, every key moves to a `ucf_degree_` prefix and v3's names are not carried over.
 - **The Search Service is whatever the environment says it is.** Nothing in the plugin assumes production. Every request (import, render-time fetch, refresh and writeback) goes through one resolved base URL, so pointing a site at a non-production service is a configuration change, not a code change.
@@ -47,16 +47,16 @@ Since plan and subplan codes are the only identifiers shared across environments
 
 Today's API has no exact lookup, so `find_program()` queries `programs/search/` with `plan_code`, plus `subplan_code` or `subplan_code__isnull=True`, and then checks for an exact match on its side. Search can return near matches, so we can't skip that check. It's the same approach v3's writeback code takes in `return_verified_result()`. The program ID it finds is cached with the entry and reused on refreshes against the same host. If a request by cached ID returns a 404, we look the program up by code again.
 
-Subplans find their parent by code as well. A subplan's parent is the degree with the same plan code and no subplan code. v3 matched parents by Search Service ID instead, which doesn't survive a change of service. We believe the shared plan code always holds for subplans, but we should confirm it against the data before relying on it.
+Subplans find their parent by code as well. Every subplan shares its parent's plan code, so a subplan's parent is the degree with the same plan code and no subplan code. v3 matched parents by Search Service ID instead, which doesn't survive a change of service.
 
-We'd like the Search Service to add two things:
+We'll add two things to the Search Service, which our team also maintains:
 
 - **Exact lookup by code.** An endpoint such as `programs/code/{plan_code}/` and `programs/code/{plan_code}/{subplan_code}/` would return exactly one program or a 404. That removes the search-and-verify step and the near-match risk that comes with it.
 - **Embedded related data.** An `expand` parameter on that endpoint (for example `?expand=outcomes,projections,deadlines,careers,quotes`) would return the related resources inline. That cuts a refresh from about four requests to one, and the one-time fetch at creation from about six, and it also makes the linked-host check above unnecessary.
 
 `find_program()` tries the exact-lookup endpoint once per host and remembers whether it exists. If it does, the plugin switches over without a release or a setting. Until then it uses search-and-verify, and when `expand` is missing it falls back to following links.
 
-What follows from this section: the Search Service changes are an improvement we can request now and pick up whenever they ship; nothing in this plan waits on them. `UCF_Degree_Search_Service` and `find_program()` are built in Phase 1, before the data layer, so that no later code can bypass them.
+What follows from this section: the Search Service changes are tracked in its own repository, and the plugin picks them up whenever they ship; nothing in this plan waits on them. `UCF_Degree_Search_Service` and `find_program()` are built in Phase 1, before the data layer, so that no later code can bypass them.
 
 ## Data model
 
@@ -105,7 +105,7 @@ We cache in postmeta rather than transients. Postmeta is per-post, survives an o
 - **No copy at all.** We fetch synchronously with a 5-second timeout, under the same lock. This should be rare, because the importer fills the cache.
 - **Failed fetch.** The previous copy stays in place, the error is recorded, and we wait 15 minutes before trying that post again.
 - **Schema or source change.** A copy whose `schema_version` doesn't match the code, or whose `source` doesn't match the configured service, is treated as stale.
-- **Refresh after each import.** A full refresh of every degree runs right after each monthly Search Service import, so new data reaches every page within hours of the import, not one degree at a time as copies happen to expire. The refresh runs on a schedule set to match the Search Service's import dates, or when the Search Service signals that an import finished, if it can.
+- **Refresh after each import.** The Search Service imports on the second Tuesday of each month. A full refresh of every degree runs right after, so new data reaches every page within hours of the import, not one degree at a time as copies happen to expire. When the import finishes, the Search Service calls `POST ucf-degree/v1/import-complete`, authenticated with a shared secret, and the plugin queues the refresh. A fallback refresh is also scheduled for the Wednesday morning after each second Tuesday, and it skips itself if a signal already started a refresh that month.
 - **Background sweep.** An hourly cron job refreshes the oldest stale copies in batches of 50 (configurable). It catches pages nobody visits and anything the post-import refresh missed.
 
 ### Access points
@@ -123,7 +123,7 @@ Blocks use the `ucf-degree` namespace and `block.json` apiVersion 3. They are bu
 | Block | Data | Key attributes |
 |---|---|---|
 | `program-details` | `program_types`, `colleges`, `departments`, `ucf_degree_hours` or its override, `ucf_degree_online` | `show` (which facts), `linkTerms` |
-| `tuition` | cache `tuition` or its override, `ucf_degree_tuition_skip` | `heading`, `disclaimer` (default from settings) |
+| `tuition` | cache `tuition` or its override, `ucf_degree_tuition_skip`; the Search Service owns tuition, taking it from Kuali, the digital catalog, and UCF-Tuition-Fees-Plugin isn't used | `heading`, `disclaimer` (default from settings) |
 | `deadlines` | cache `deadlines` or its override | `heading`, `groupOrder`, `layout` (tabs or stacked), `disclaimer`; inner blocks render when there are no deadlines |
 | `application-requirements` | cache `requirements` | `heading`; inner blocks render when there are no requirements |
 | `outcomes` | cache `outcomes` | `heading`, `showAcademicYear` |
@@ -151,15 +151,24 @@ An override carries the risk we otherwise avoid by keeping facts live: it doesn'
 - **We know when the source moves.** When an override is saved, `_ucf_degree_override_basis` records the Search Service value it replaced. If a later refresh brings a different value, the degree is flagged in its editor panel and in `wp degrees overrides`, because the reason for the override may no longer hold.
 - **Overrides are listed in one place.** `wp degrees overrides` reports every overridden degree, so the content team can review them all at once, for instance at the start of each admissions cycle.
 
-What follows from this section: each block ships on its own, in the order set in Phase 4, and overrides ship with the three blocks that take them.
+### Styles
+
+The question is not whether the plugin or the theme styles the blocks. It is which one wins when both do. Every block ships default styles in the plugin's own stylesheet, so a degree page looks finished on any block theme. The theme always wins:
+
+- **Defaults are written at zero specificity.** Every selector is wrapped in `:where()`, so any rule a theme writes for a block overrides ours without `!important` or a longer selector.
+- **Defaults read the theme's tokens, with our own values as a fallback.** Colors use the new theme's `--ucf-*` roles, such as `var(--ucf-heading, #000)`, `var(--ucf-line, …)` and `var(--ucf-accent, …)`, so a block inside a Dark section picks up that section's colors. Sizes and spacing use the preset properties from its `theme.json`, such as `var(--wp--preset--font-size--heading-3, …)` and `var(--wp--preset--spacing--40, …)`. The theme's architecture doc treats these slugs and role names as a contract that rarely changes. The fallbacks keep a block readable on a theme that defines none of them.
+- **Block supports and `theme.json` still work.** Blocks declare color, spacing, typography and border supports. A value set in the editor or in `theme.json` `styles.blocks` overrides the defaults the same way any theme CSS does.
+- **One stylesheet per block,** registered through `block.json` `style`, so a page loads only the CSS for the blocks on it.
+
+What follows from this section: each block issue includes its default styles, written against these rules.
 
 ## Template, default layout and patterns
 
-The plugin registers one template, `ucf-degree//single-degree`, with `register_block_template()` from `templates/single-degree.html`. It contains the theme's `header` template part, `core/post-content` and the `footer` template part, and nothing else, because the page itself lives in each degree. A block theme can replace it by shipping its own `single-degree.html`, and changes made in the Site Editor take precedence over both. v4 has no equivalent of v3's custom degree template, because every degree can already be edited completely.
+The plugin registers one template, `ucf-degree//single-degree`, with `register_block_template()` from `templates/single-degree.html`. It copies the structure of the new theme's own `single.html` (a `<main>` Group, constrained, around `core/post-content`). It leaves out the post title and date, because the title belongs to each degree's hero and a publish date means nothing on a degree. The theme has no `header` or `footer` template parts today, and the UCF header is injected by a script. Where the header and footer should live is being decided with the theme's maintainers, and the template follows whatever the theme does for every other page. A block theme can replace it by shipping its own `single-degree.html`, and changes made in the Site Editor take precedence over both. v4 has no equivalent of v3's custom degree template, because every degree can already be edited completely.
 
 ### The default layout
 
-The default layout is defined once, as the pattern `ucf-degree/default-layout` in `patterns/default-layout.php`. Its sections run in today's order:
+The default layout is defined once, as the pattern `ucf-degree/default-layout` in `patterns/default-layout.php`. It follows the theme's pattern rules, as do the editorial patterns below. A pattern holds no `textColor` or `backgroundColor` attributes. Each band is the theme's `ucf-section` Group variation, and a band's look comes from a composition style such as `is-style-dark` or `is-style-paper`. That keeps every section recolorable by changing one style. Its sections run in today's order:
 
 1. Hero: post title, a `program-details` summary, `apply-button` and `request-info`
 2. Program at a Glance: `program-details`, `tuition` and default badges
@@ -224,6 +233,7 @@ The Settings › UCF Degrees screen is rebuilt around the new options:
 - **Disclaimers and ordering.** The tuition disclaimer, the undergraduate and graduate deadline disclaimers, and the deadline group order for each level.
 - **Program text.** Which Search Service description type seeds a new degree's description.
 - **Shared content.** Which synced pattern fills each shared slot (default badges, Start Your Application, UCF Online callout, deadline fallback and requirements fallback), plus the "Create starter patterns" button for a new site.
+- **Import signal.** The shared secret the Search Service uses to call `import-complete`, which can also be set by a `UCF_DEGREE_IMPORT_SIGNAL_SECRET` constant.
 - **Writebacks.** The profile (permalink) writeback and the tuition-exception call, both **off by default** (see the next section).
 - **Cache.** Cache lifetime and sweep batch size.
 
@@ -270,29 +280,40 @@ A few rules keep that safe:
 
 What follows from this section: the migration is its own phase, after the default layout and editorial patterns exist. It needs a field-by-field map from v3's editorial fields to v4 sections, and the content team signs off on that map before the migration runs.
 
+## Testing
+
+The goal is not the fastest possible suite. It is a suite a WordPress developer we hire will already recognize, and one we can copy into our other plugins. So it uses the standard tools, run the standard way:
+
+- **PHP: PHPUnit with the core test library, against real WordPress.** Tests run in `wp-env`'s separate tests site, with a real database that is rolled back after each test. Each test builds the degrees, terms and meta it needs with the core test factories. This is what `wp scaffold plugin-tests`, core and Gutenberg use.
+- **JavaScript: `wp-scripts test-unit-js`.** It runs Jest with WordPress's preset, for the editor code: the override controls and the block edit components.
+- **Editor flows: `wp-scripts test-playwright`,** with `@wordpress/e2e-test-utils-playwright`. A small set covers the paths that matter most: a new degree gets the default layout, an override shows on the page and clears, and a moved block keeps rendering.
+- **CI runs all three on every pull request.**
+
+The Search Service is the one thing we simulate, because a build must pass while it's unreachable. Its responses are real ones recorded as JSON in `tests/fixtures/search-service/` and served through the core `pre_http_request` filter. A script re-records them from a non-production service when its responses change, and it only runs by hand. The test bootstrap blocks any outbound request that no fixture covers and fails the test that made it, so no test can quietly depend on a live service. Playwright runs against the `wp-env` site rather than inside PHPUnit, so a test-only must-use plugin, mapped in through `.wp-env.json` for the tests site only, serves the same fixtures there.
+
+Running the suites requires Docker, which `wp-env` depends on. Podman may work through its Docker-compatible socket, but `wp-env` doesn't support it, so we document Docker as the requirement.
+
+What follows from this section: the suite is set up in Phase 1, before any feature code, and every later issue's "done when" includes tests for what it adds. Once both PHP and JavaScript tests exist, `docs/testing.md` describes the approach so other plugins can adopt it.
+
 ## Phases
 
-1. **Foundation.** Strip out the items listed under "What v4 removes", set up `@wordpress/scripts`, build `UCF_Degree_Search_Service` with its constant and option resolution and `wp degrees service`, register the new meta, make REST unconditional for the post type, and build the sidebar panel and settings screen. Bump the minimum to WordPress 6.8. *Done when:* a degree opens in the block editor on a block theme, the panel saves the import flags, and `wp degrees service` reports the right service and source for both a constant and an option.
-2. **Data layer.** Build the program data service, cache, cron sweep, override resolution, REST routes, WP-CLI commands and bindings source. *Done when:* `wp degrees cache refresh --all` fills every degree, `cache status` reports no errors, and an override set through REST comes back from `ucf_degree_get_program()` in place of the cached value.
+1. **Foundation.** Strip out the items listed under "What v4 removes", set up `@wordpress/scripts` and the test suite, build `UCF_Degree_Search_Service` with its constant and option resolution and `wp degrees service`, register the new meta, make REST unconditional for the post type, and build the sidebar panel and settings screen. Set the minimums to WordPress 7.1 and PHP 8.4, the versions the new platform runs. *Done when:* a degree opens in the block editor on a block theme, the panel saves the import flags, and `wp degrees service` reports the right service and source for both a constant and an option.
+2. **Data layer.** Build the program data service, cache, cron sweep, the import-complete endpoint and its fallback schedule, override resolution, REST routes, WP-CLI commands and bindings source, then write `docs/testing.md`. *Done when:* `wp degrees cache refresh --all` fills every degree, `cache status` reports no errors, and an override set through REST comes back from `ucf_degree_get_program()` in place of the cached value.
 3. **Importer.** Switch to lean meta, move the theme's former responsibilities into the plugin, fill the cache during import, write the default layout with seeded program text into new posts, and remove the description writeback. The layout pattern starts as a stub with the program-text slots here, and is filled out in Phase 5. *Done when:* a fresh import from a non-production service into an empty site produces degrees that carry only v4 keys, a full cache from that host, and the default layout with each program's own text in it. A second import, after the Search Service text changes, must leave `post_content` and the excerpt unchanged. Switching the configured service then refetches every degree from the new host and re-matches them by plan and subplan code.
-4. **Blocks.** Build them in this order: `program-details`, `tuition`, `deadlines`, `application-requirements`, `apply-button`, `request-info`, `outcomes`, `projections`, `subplans`, then JSON-LD. The first three ship with their override controls. *Done when:* each block renders from the cache in the post editor and on the front end, shows placeholder content when no degree is in context, drops out entirely when its data is empty, and takes styles from `theme.json`. An override must show on the page, in the search API and in JSON-LD, sit next to the Search Service value in the editor, and clear back to it.
+4. **Blocks.** Build them in this order: `program-details`, `tuition`, `deadlines`, `application-requirements`, `apply-button`, `request-info`, `outcomes`, `projections`, `subplans`, then JSON-LD. The first three ship with their override controls. *Done when:* each block renders from the cache in the post editor and on the front end, shows placeholder content when no degree is in context, drops out entirely when its data is empty, looks finished with no theme styles, and gives way to any theme rule. An override must show on the page, in the search API and in JSON-LD, sit next to the Search Service value in the editor, and clear back to it.
 5. **Template, layout and patterns.** Add the frame template, the full default layout, the shared-content settings and starter synced patterns, the `wp degrees layout` commands and the editorial patterns. This phase is done with the new theme in hand. *Done when:* an imported degree and an Add New degree both open with the full default layout, and an editor can reorder deadlines and outcomes on one degree without affecting any other. Editing a shared synced pattern must update every degree that references it, and `layout reset --only-untouched` must rewrite only degrees nobody has edited.
 6. **Migration.** Build the current-site export and `wp degrees migrate`, using the field map the content team approved. Run it against a copy of the current site, following the three steps in "Migrating existing content". *Done when:* a full import followed by a migration produces every degree with its curated content in place, seeded defaults wherever nothing was curated, and a review report that accounts for every current-site degree. A second run must change nothing.
 7. **Release.** Update the readme, Composer version and changelog, and document the meta keys, filters and the `ucf_degree_get_program()` helper for other teams.
 
 ## Open questions
 
-- **Which source owns tuition?** The Search Service provides tuition, but UCF-Tuition-Fees-Plugin also writes it into postmeta on the current site. We need to know whether the new site runs that plugin before the `tuition` block reads only from the cache.
-- **What do the new theme's template parts look like?** We need the `header` and `footer` slugs, and whether the theme's `theme.json` will style the `ucf-degree/*` blocks or expects the plugin to ship more than structural CSS.
+- **Where do the header and footer live on the new theme?** The theme has no template parts yet, and our template has to wrap degree pages the same way the theme wraps every other page.
 - **Are careers and application requirements drawn on the right side of the line?** This plan treats careers as program text, seeded once, and application requirements as a live fact with no override. Either could reasonably go the other way. Requirements in particular could take an override like deadlines, if programs hit the same kind of exceptions.
 - **Does anything else read descriptions from the Search Service?** With the writeback gone, the Search Service keeps the catalog text while our pages carry our own. If another site or service expects our edited descriptions there, we need a replacement for the writeback that sends text rather than block markup.
 - **How does each v3 editorial field map to v4?** Most fields have an obvious home in an editorial pattern, but some, like per-degree badges or deadline fallback overrides, may not. The content team decides which fields carry over and where. That decision also settles what "where appropriate" means in step 2 of the migration.
 - **What happens to current-site degrees with no match?** Retired or renamed programs won't exist on the new site after the initial import. We need to decide whether their content is archived, redirected or dropped.
 - **Should any blocks be locked against removal?** We plan to start with none (see "Guardrails"). Content leads may already know of blocks every degree must keep.
 - **Will the new site use Relevanssi?** If it does, the `/degrees/relevanssi` route stays. Program text now lives in `post_content`, so Relevanssi indexes it without extra work.
-- **What are the new platform's WordPress and PHP versions?** They set the minimums we declare.
 - **When should the writebacks turn on?** We need a launch-day plan for switching the Search Service's profile URLs from the current site to the new one.
-- **When does the monthly Search Service import run, and can it tell us when it finishes?** The post-import refresh depends on one or the other. We also need to know whether program data can be corrected directly in the Search Service between imports, or only by fixing the source system and waiting for the next import.
-- **Will the Search Service add exact lookup by code and `expand`, and when?** The plugin doesn't wait on either. Knowing the timeline tells us how long the search-and-verify fallback has to carry production.
-- **Does every subplan share its parent's plan code?** Parent matching depends on it. We should check it against the full program list before Phase 3.
+- **Can program data be corrected directly in the Search Service between imports?** If not, a correction waits for the next second-Tuesday import, and overrides are the only fast fix.
 - **Is the `career_paths` taxonomy needed on the new site beyond display?** If not, the taxonomy can go, and careers exist only as page content.
