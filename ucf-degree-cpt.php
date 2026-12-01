@@ -6,7 +6,8 @@
  * Requires at least: 7.1
  * Requires PHP: 8.4
  * Author: UCF Web Communications
- * License: GPL3
+ * License: GPLv3 or later
+ * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain: ucf_degree
  *
  * @package UCF_Degree_CPT
