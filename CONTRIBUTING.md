@@ -105,9 +105,11 @@ Adhering to the following process is the best way to submit a pull request:
 
 5. Commit your changes in logical chunks. Please provide [helpful, readable commit messages](https://chris.beams.io/posts/git-commit/) (avoid nondescriptive messages such as "bugfix" or "minor change").
 
-    If you're making changes to scss or js files, make sure you're minifying **and committing** those minified file changes.  scss and js file processing should be performed using gulp commands provided in the repo (see [gulpfile.js](https://github.com/UCF/UCF-Degree-CPT-Plugin/blob/master/gulpfile.js))
+    If you're changing anything under `src/blocks/`, run `npm run build` and commit the updated `build/` directory along with your source changes. Composer installs the plugin straight from this repository, so the compiled files must be in it.
 
-    Additionally, make sure that any changes to the README are made in `README.txt`, NOT `README.md`.  The `README.md` file is generated automatically via the `gulp readme` task.  If you have any README updates to include with your changes, please make sure to run `gulp readme` so that both files get updated.
+    Before committing, run `npm run lint:js`, `npm run lint:css` and `composer lint`, and fix anything they report. `npm run format` applies the WordPress Prettier style.
+
+    `README.md` and `readme.txt` are both maintained by hand. If you change one, make the same change in the other.
 
 6. Locally merge the upstream `rc-*` or `master` branch (whichever you branched off of initially) into your topic branch:
 
@@ -141,7 +143,7 @@ Whenever you add or modify code in this repo, please follow the code style guide
 
 ### PHP
 
-[Adhere to the WordPress PHP Coding Standards](https://make.wordpress.org/core/handbook/best-practices/coding-standards/php/) for new or modified code.
+[Adhere to the WordPress PHP Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/) for new or modified code. `composer lint` checks it with PHPCS; `composer lint:fix` fixes what it can. v3 files that v4 will rewrite are excluded in `phpcs.xml.dist` until they're rewritten.
 
 ### HTML
 
@@ -162,11 +164,11 @@ Use [CSS-Tricks' Sass Style Guide](https://css-tricks.com/sass-style-guide/) for
 - All generated color pallettes and font sizes/weights should comply with [WCAG 2.0 AA contrast guidelines](https://www.w3.org/TR/WCAG20/#visual-audio-contrast) in their default state.  Components and utilities with hover/focus/active states should try to comply with these contrast requirements whenever possible.
 - Except in rare cases, don't remove default `:focus` styles (via e.g. `outline: none;`) without providing alternative styles. See [this A11Y Project post](http://a11yproject.com/posts/never-remove-css-outlines/) for more details.
 
-New/modified Sass code should not throw any Sass-lint errors.  We recommend using a [Sass-lint integration with your IDE of choice](https://www.npmjs.com/package/sass-lint#ide-integration) to show linter warnings/errors as you code.  This repo includes a Sass-lint config file with the desired linter rulesets for this project.
+New or modified CSS and Sass must pass `npm run lint:css`, which uses the WordPress Stylelint rules from `@wordpress/scripts`.
 
 ### JS
 
-[Adhere to the jQuery Coding Standards and Best Practices](http://lab.abhinayrathore.com/jquery-standards/).
+[Adhere to the WordPress JavaScript Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/javascript/). New or modified JavaScript must pass `npm run lint:js`.
 
 - 2 spaces (no tabs)
 - Don't use [jQuery event alias convenience methods](https://github.com/jquery/jquery/blob/master/src/event/alias.js) (such as `$().focus()`). Instead, use [`$().trigger(eventType, ...)`](https://api.jquery.com/trigger/) or [`$().on(eventType, ...)`](https://api.jquery.com/on/), depending on whether you're firing an event or listening for an event. (For example, `$().trigger('focus')` or `$().on('focus', function (event) { /* handle focus event */ })`) We do this to be compatible with custom builds of jQuery where the event aliases module has been excluded.

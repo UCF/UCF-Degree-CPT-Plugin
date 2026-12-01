@@ -200,7 +200,7 @@ None, though this plugin supports the [Query Terms by Post Types plugin](https:/
 
 ## Development & Contributing ##
 
-NOTE: this plugin's readme.md file is automatically generated.  Please only make modifications to the readme.txt file, and make sure the `gulp readme` command has been run before committing readme changes.
+Requires Node 22 and Composer. Run `npm install` and `composer install`, then `npm run build` to compile blocks into `build/` (committed, because Composer installs the plugin from this repository), `npm run start` to rebuild while you work, and `npm run lint:js`, `npm run lint:css` and `composer lint` to check code. `README.md` and `readme.txt` are maintained by hand; keep them in step.
 
 ### Wishlist/TODOs ###
 * Provide simple default templates that can be overridden in the theme.
