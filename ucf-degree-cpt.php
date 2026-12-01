@@ -6,8 +6,9 @@
  * Requires at least: 7.1
  * Requires PHP: 8.4
  * Author: UCF Web Communications
- * License: GPLv3 or later
+ * License: GPL-3.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
+ * Update URI: https://packagist.org/packages/ucf/ucf-degree-cpt-plugin
  * Text Domain: ucf_degree
  *
  * @package UCF_Degree_CPT

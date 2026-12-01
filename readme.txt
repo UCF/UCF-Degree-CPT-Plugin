@@ -5,8 +5,8 @@ Requires at least: 7.1
 Tested up to: 7.1
 Stable tag: 3.4.0
 Requires PHP: 8.4
-License: GPLv3 or later
-License URI: http://www.gnu.org/copyleft/gpl-3.0.html
+License: GPL-3.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
 Provides a custom post type, taxonomies and other utilities for describing UCF degree programs.
 
