@@ -37,9 +37,6 @@
 	<exclude-pattern>/includes/ucf-degree-search-custom-filters\.php</exclude-pattern>
 	<exclude-pattern>/includes/ucf-degree-utils\.php</exclude-pattern>
 	<exclude-pattern>/includes/ucf-degree-wpcli\.php</exclude-pattern>
-	<exclude-pattern>/layouts/</exclude-pattern>
-	<exclude-pattern>/shortcodes/</exclude-pattern>
-	<exclude-pattern>/widgets/</exclude-pattern>
 
 	<!-- Target the versions the plugin supports (WordPress 7.1+, PHP 8.4+). -->
 	<config name="minimum_supported_wp_version" value="7.1"/>
