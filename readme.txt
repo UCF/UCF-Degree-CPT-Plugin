@@ -1,12 +1,12 @@
 === UCF Degree Custom Post Type Plugin ===
 Contributors: ucfwebcom
 Tags: ucf, degree
-Requires at least: 4.5.3
-Tested up to: 6.1
+Requires at least: 7.1
+Tested up to: 7.1
 Stable tag: 3.4.0
-Requires PHP: 7.0
-License: GPLv3 or later
-License URI: http://www.gnu.org/copyleft/gpl-3.0.html
+Requires PHP: 8.4
+License: GPL-3.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
 Provides a custom post type, taxonomies and other utilities for describing UCF degree programs.
 
@@ -208,7 +208,7 @@ None, though this plugin supports the [Query Terms by Post Types plugin](https:/
 
 == Development & Contributing ==
 
-NOTE: this plugin's readme.md file is automatically generated.  Please only make modifications to the readme.txt file, and make sure the `gulp readme` command has been run before committing readme changes.
+Requires Node 22 and Composer. Run `npm install` and `composer install`, then `npm run build` to compile blocks into `build/` (committed, because Composer installs the plugin from this repository), `npm run start` to rebuild while you work, and `npm run lint:js`, `npm run lint:css` and `composer lint` to check code. `README.md` and `readme.txt` are maintained by hand; keep them in step.
 
 = Wishlist/TODOs =
 * Provide simple default templates that can be overridden in the theme.

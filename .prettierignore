@@ -1,0 +1,14 @@
+# Generated and installed files.
+build
+node_modules
+vendor
+package-lock.json
+composer.lock
+
+# GitHub's YAML keeps its own two-space style.
+.github
+
+# v3 sources and compiled assets that v4 removes (#142, #147). Delete these lines with them.
+src/js
+src/scss
+static

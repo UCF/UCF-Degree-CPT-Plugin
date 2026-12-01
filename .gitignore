@@ -1,34 +1,13 @@
-# osx noise
+# OS noise
 .DS_Store
-profile
-
-# xcode noise
-build/*
-*.mode1
-*.mode1v3
-*.mode2v3
-*.perspective
-*.perspectivev3
-*.pbxuser
-*.xcworkspace
-xcuserdata
-
-# svn & cvs
-.svn
-CVS
-=======
-*~
 ._*
-.DS_Store
 Thumbs.db
+*~
 
-# npm, bower, and other dependencies
+# Dependencies. build/ is committed on purpose: Composer installs the plugin
+# straight from this repository, so the compiled blocks must be in it.
 node_modules
-bower_components
-src/components/*
-gulp-config.json
-typings
-.sass-cache/
+vendor
 
-# debug files
+# Debug files
 npm-debug.log

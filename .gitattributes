@@ -1,0 +1,4 @@
+# Collapse generated files in GitHub diffs. They still diff normally in git.
+package-lock.json linguist-generated=true
+composer.lock linguist-generated=true
+build/** linguist-generated=true
