@@ -16,6 +16,7 @@ module.exports = async function globalSetup( config ) {
 		storageStatePath: storageState,
 	} );
 
+	// activatePlugin() takes the plugin's name, kebab-cased ("UCF Degree Custom Post Type"), not its folder.
 	await requestUtils.activatePlugin( 'ucf-degree-custom-post-type' );
 	await requestContext.dispose();
 };

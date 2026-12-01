@@ -17,7 +17,7 @@
 		"test:e2e": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json"
 	},
 	"engines": {
-		"node": ">=22"
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.63.0",
