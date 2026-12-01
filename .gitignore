@@ -9,5 +9,6 @@ Thumbs.db
 node_modules
 vendor
 
-# Debug files
+# Debug files and test caches
 npm-debug.log
+.phpunit.result.cache

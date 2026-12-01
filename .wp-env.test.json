@@ -1,0 +1,10 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"core": null,
+	"phpVersion": "8.4",
+	"port": 8889,
+	"mappings": {
+		"wp-content/plugins/ucf-degree-cpt-plugin": "."
+	},
+	"testsEnvironment": false
+}

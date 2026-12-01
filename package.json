@@ -9,12 +9,16 @@
 		"lint:js": "wp-scripts lint-js src/blocks --no-error-on-unmatched-pattern",
 		"lint:css": "wp-scripts lint-style \"src/blocks/**/*.{css,scss}\" --allow-empty-input",
 		"lint:php": "composer lint",
-		"format": "wp-scripts format"
+		"format": "wp-scripts format",
+		"env": "wp-env",
+		"env:test": "wp-env --config=.wp-env.test.json",
+		"test:php": "wp-env run --config=.wp-env.test.json --env-cwd=wp-content/plugins/ucf-degree-cpt-plugin cli vendor/bin/phpunit"
 	},
 	"engines": {
 		"node": ">=22"
 	},
 	"devDependencies": {
+		"@wordpress/env": "^12.2.0",
 		"@wordpress/scripts": "^37.2.0"
 	}
 }

@@ -2,3 +2,4 @@
 package-lock.json linguist-generated=true
 composer.lock linguist-generated=true
 build/** linguist-generated=true
+tests/fixtures/** linguist-generated=true

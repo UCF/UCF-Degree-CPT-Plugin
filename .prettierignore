@@ -12,3 +12,6 @@ composer.lock
 src/js
 src/scss
 static
+
+# Recorded Search Service responses stay exactly as bin/record-fixtures writes them.
+tests/fixtures

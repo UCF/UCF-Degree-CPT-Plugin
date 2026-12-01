@@ -1,0 +1,107 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Re-records the Search Service responses the tests use.
+ *
+ * Usage:
+ *   SEARCH_SERVICE_URL=https://<non-production host>/api/v1/ SEARCH_SERVICE_KEY=<key> bin/record-fixtures [name ...]
+ *
+ * Records every request in tests/fixtures/search-service/requests.json, or only the named ones, into
+ * tests/fixtures/search-service/<name>.json. Run it by hand when the Search Service's responses change,
+ * and review the diff before committing. It never runs in CI. It refuses the production service, plain
+ * http to anything but localhost, and redirects, so the API key only goes where SEARCH_SERVICE_URL says.
+ *
+ * @package UCF_Degree_CPT
+ */
+
+const UCF_DEGREE_PRODUCTION_HOST = 'search.cm.ucf.edu';
+
+$fixtures_dir = dirname( __DIR__ ) . '/tests/fixtures/search-service';
+$base_url     = getenv( 'SEARCH_SERVICE_URL' );
+$api_key      = getenv( 'SEARCH_SERVICE_KEY' );
+
+if ( ! $base_url || ! $api_key ) {
+	fwrite( STDERR, "Set SEARCH_SERVICE_URL (ending in /api/v1/) and SEARCH_SERVICE_KEY.\n" );
+	exit( 1 );
+}
+
+// Compare hosts the way DNS does: case-insensitive, with any trailing dot and IPv6 brackets removed.
+$host   = trim( rtrim( strtolower( (string) parse_url( $base_url, PHP_URL_HOST ) ), '.' ), '[]' );
+$scheme = strtolower( (string) parse_url( $base_url, PHP_URL_SCHEME ) );
+
+// A Search Service on this machine. Only these may use plain HTTP.
+$is_local = 'localhost' === $host
+	|| str_ends_with( $host, '.localhost' )
+	|| '::1' === $host
+	|| ( false !== filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) && str_starts_with( $host, '127.' ) );
+
+if ( '' === $host || ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+	fwrite( STDERR, "SEARCH_SERVICE_URL must be a full http or https URL.\n" );
+	exit( 1 );
+}
+
+if ( UCF_DEGREE_PRODUCTION_HOST === $host ) {
+	fwrite( STDERR, "Record from a non-production Search Service, not " . UCF_DEGREE_PRODUCTION_HOST . ".\n" );
+	exit( 1 );
+}
+
+if ( 'https' !== $scheme && ! $is_local ) {
+	fwrite( STDERR, "Use https for $host. The API key travels in the URL, so plain http is only allowed for localhost.\n" );
+	exit( 1 );
+}
+
+$base_url = rtrim( $base_url, '/' ) . '/';
+$requests = json_decode( file_get_contents( $fixtures_dir . '/requests.json' ), true, 512, JSON_THROW_ON_ERROR );
+$names    = array_slice( $argv, 1 ) ?: array_keys( $requests );
+$failed   = false;
+
+foreach ( $names as $name ) {
+	if ( ! isset( $requests[ $name ] ) ) {
+		fwrite( STDERR, "$name: not in requests.json.\n" );
+		$failed = true;
+		continue;
+	}
+
+	$query = ( $requests[ $name ]['query'] ?? array() ) + array( 'key' => $api_key );
+	$url   = $base_url . $requests[ $name ]['path'] . '?' . http_build_query( $query );
+
+	// Redirects aren't followed, so a redirect can't carry the key to a host the checks above didn't see.
+	$context = stream_context_create(
+		array(
+			'http' => array(
+				'follow_location' => 0,
+				'ignore_errors'   => true,
+				'timeout'         => 30,
+			),
+		)
+	);
+
+	// Silenced so PHP's warning doesn't print the URL, which carries the API key.
+	$body = @file_get_contents( $url, false, $context );
+
+	// The first header line holds the status, e.g. "HTTP/1.1 200 OK".
+	$headers = http_get_last_response_headers();
+	$status  = isset( $headers[0] ) ? (int) explode( ' ', $headers[0] )[1] : 0;
+
+	if ( $status >= 300 && $status < 400 ) {
+		fwrite( STDERR, "$name: the Search Service redirected ($status). Set SEARCH_SERVICE_URL to the address it redirects to.\n" );
+		$failed = true;
+		continue;
+	}
+
+	if ( 200 !== $status || false === $body ) {
+		fwrite( STDERR, $status ? "$name: the Search Service answered $status.\n" : "$name: couldn't reach the Search Service.\n" );
+		$failed = true;
+		continue;
+	}
+
+	$json = json_encode( json_decode( $body, false, 512, JSON_THROW_ON_ERROR ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+
+	// Indent with tabs, like the rest of the repository.
+	$json = preg_replace_callback( '/^(?: {4})+/m', fn( $m ) => str_repeat( "\t", strlen( $m[0] ) / 4 ), $json );
+
+	file_put_contents( "$fixtures_dir/$name.json", $json . "\n" );
+	echo "$name: recorded.\n";
+}
+
+exit( $failed ? 1 : 0 );
