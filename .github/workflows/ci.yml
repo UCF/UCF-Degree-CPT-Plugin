@@ -1,0 +1,109 @@
+name: CI
+
+# Every pull request, whatever its base branch, so each PR in a stack gets checks.
+on:
+  pull_request:
+  push:
+    branches:
+      - rc-v4.0.0
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same branch replaces the run in progress.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - run: npm ci
+      - run: composer install --no-interaction --no-progress
+
+      - run: npm run lint:js
+      - run: npm run lint:css
+      - run: composer lint
+
+      # build/ is committed because Composer installs the plugin from this repository,
+      # so a PR that changes a block must also commit what it builds to.
+      - name: Check that build/ matches the source
+        run: |
+          npm run build
+          git add --intent-to-add build
+          git diff --exit-code -- build
+
+  unit:
+    name: JavaScript unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run test:js
+
+  wordpress:
+    name: PHP and editor tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - run: npm ci
+      - run: composer install --no-interaction --no-progress
+
+      - name: Start the wp-env test site
+        run: npm run env:test start
+
+      - run: npm run test:php
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - run: npm run test:e2e
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+      - name: Keep Playwright traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-artifacts
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 7
