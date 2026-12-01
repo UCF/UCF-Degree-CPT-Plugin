@@ -97,15 +97,7 @@ require_once __DIR__ . '/admin/ucf-degree-config.php';
 require_once __DIR__ . '/admin/ucf-degree-messages.php';
 
 require_once __DIR__ . '/common/ucf-degree-common.php';
-require_once __DIR__ . '/common/ucf-degree-list-common.php';
-require_once __DIR__ . '/common/ucf-degree-career-paths-common.php';
 require_once __DIR__ . '/common/ucf-degree-program-types-common.php';
-
-require_once __DIR__ . '/shortcodes/ucf-degree-list-shortcode.php';
-require_once __DIR__ . '/shortcodes/ucf-degree-career-paths-shortcode.php';
-
-require_once __DIR__ . '/layouts/ucf-degree-list-classic.php';
-require_once __DIR__ . '/layouts/ucf-degree-list-twocol.php';
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once __DIR__ . '/includes/ucf-degree-wpcli.php';
@@ -166,10 +158,6 @@ if ( ! function_exists( 'ucf_degree_init' ) ) {
 			add_action( 'rest_api_init', array( 'UCF_Degree_Search_API', 'register_rest_routes' ) );
 
 			add_action( 'posts_orderby', array( 'UCF_Degree_Search_Custom_Filters', 'order_by_tax_orderby' ), 15, 2 );
-		}
-
-		if ( ! shortcode_exists( 'career-paths' ) ) {
-			add_shortcode( 'career-paths', array( 'UCF_Degree_Career_Paths_List_Shortcode', 'shortcode' ) );
 		}
 
 		add_action( 'admin_notices', array( 'UCF_Degree_Messages', 'enqueue_admin_notices' ) );

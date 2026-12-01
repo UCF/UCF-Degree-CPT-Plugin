@@ -10,7 +10,6 @@ composer.lock
 
 # v3 sources and compiled assets that v4 removes (#142, #147). Delete these lines with them.
 src/js
-src/scss
 static
 
 # Recorded Search Service responses stay exactly as bin/record-fixtures writes them.
