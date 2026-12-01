@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<phpunit
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+	bootstrap="tests/php/bootstrap.php"
+	backupGlobals="false"
+	beStrictAboutTestsThatDoNotTestAnything="true"
+	colors="true"
+	convertDeprecationsToExceptions="true"
+>
+	<php>
+		<!--
+		The core test library empties its tables before every run. A prefix of its own keeps it
+		away from the site that the editor tests (Playwright) use in the same environment.
+		-->
+		<env name="WORDPRESS_TABLE_PREFIX" value="wptests_" force="true"/>
+	</php>
+	<testsuites>
+		<testsuite name="plugin">
+			<directory prefix="test-" suffix=".php">./tests/php/</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>

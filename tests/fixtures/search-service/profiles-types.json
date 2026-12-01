@@ -1,0 +1,17 @@
+{
+	"count": 2,
+	"next": null,
+	"previous": null,
+	"results": [
+		{
+			"id": 1,
+			"name": "Main Site",
+			"root_url": "https://www.ucf.edu/degree/"
+		},
+		{
+			"id": 2,
+			"name": "UCF Online",
+			"root_url": "https://www.ucf.edu/online/degree/"
+		}
+	]
+}
