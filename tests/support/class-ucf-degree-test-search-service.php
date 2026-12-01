@@ -68,7 +68,7 @@ final class UCF_Degree_Test_Search_Service {
 
 		return array(
 			'headers'  => array( 'content-type' => 'application/json' ),
-			'body'     => (string) file_get_contents( self::$fixtures_dir . '/' . $name . '.json' ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
+			'body'     => self::read( $name . '.json' ),
 			'response' => array(
 				'code'    => 200,
 				'message' => 'OK',
@@ -118,10 +118,31 @@ final class UCF_Degree_Test_Search_Service {
 	 */
 	private static function requests() {
 		if ( null === self::$requests ) {
-			$json           = (string) file_get_contents( self::$fixtures_dir . '/requests.json' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
-			self::$requests = json_decode( $json, true, 512, JSON_THROW_ON_ERROR );
+			self::$requests = json_decode( self::read( 'requests.json' ), true, 512, JSON_THROW_ON_ERROR );
 		}
 
 		return self::$requests;
+	}
+
+	/**
+	 * Reads a file from the fixtures directory.
+	 *
+	 * A missing recording must not pass for an empty response, so it fails the test instead.
+	 *
+	 * @param string $file File name, relative to the fixtures directory.
+	 * @return string
+	 * @throws RuntimeException When the file can't be read.
+	 */
+	private static function read( $file ) {
+		$path     = self::$fixtures_dir . '/' . $file;
+		$contents = is_readable( $path ) ? file_get_contents( $path ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
+
+		if ( false === $contents ) {
+			throw new RuntimeException(
+				sprintf( 'Can\'t read the Search Service fixture %s. Record it with bin/record-fixtures, or remove it from requests.json.', $path ) // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Test output, not HTML.
+			);
+		}
+
+		return $contents;
 	}
 }
