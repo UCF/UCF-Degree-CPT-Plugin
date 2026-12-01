@@ -18,6 +18,66 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
+define( 'UCF_DEGREE__MIN_WP_VERSION', '7.1' );
+define( 'UCF_DEGREE__MIN_PHP_VERSION', '8.4' );
+
+/**
+ * Whether this site meets the plugin's minimum WordPress and PHP versions.
+ *
+ * WordPress refuses to activate the plugin below its `Requires at least` and `Requires PHP`, but
+ * Composer can still update the files under an already-active plugin. This keeps that case from
+ * loading code the site can't run.
+ *
+ * @return bool
+ */
+function ucf_degree_requirements_met() {
+	global $wp_version;
+
+	return version_compare( $wp_version, UCF_DEGREE__MIN_WP_VERSION, '>=' )
+		&& version_compare( PHP_VERSION, UCF_DEGREE__MIN_PHP_VERSION, '>=' );
+}
+
+/**
+ * Explains why the plugin didn't load.
+ *
+ * @return string
+ */
+function ucf_degree_requirements_message() {
+	global $wp_version;
+
+	return sprintf(
+		/* translators: 1: required WordPress version, 2: required PHP version, 3: site's WordPress version, 4: site's PHP version. */
+		__( 'UCF Degree Custom Post Type requires WordPress %1$s and PHP %2$s or newer. This site runs WordPress %3$s and PHP %4$s, so the plugin has not loaded.', 'ucf_degree' ),
+		UCF_DEGREE__MIN_WP_VERSION,
+		UCF_DEGREE__MIN_PHP_VERSION,
+		$wp_version,
+		PHP_VERSION
+	);
+}
+
+/**
+ * Shows the requirements message to users who can manage plugins.
+ *
+ * @return void
+ */
+function ucf_degree_requirements_notice() {
+	if ( ! current_user_can( 'activate_plugins' ) ) {
+		return;
+	}
+
+	printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( ucf_degree_requirements_message() ) );
+}
+
+if ( ! ucf_degree_requirements_met() ) {
+	add_action( 'admin_notices', 'ucf_degree_requirements_notice' );
+
+	if ( defined( 'WP_CLI' ) && WP_CLI ) {
+		WP_CLI::warning( ucf_degree_requirements_message() );
+	}
+
+	return;
+}
+
 define( 'UCF_DEGREE__PLUGIN_URL', plugins_url( basename( __DIR__ ) ) );
 define( 'UCF_DEGREE__PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'UCF_DEGREE__STATIC_URL', UCF_DEGREE__PLUGIN_URL . '/static' );
