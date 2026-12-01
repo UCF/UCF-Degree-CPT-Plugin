@@ -6,19 +6,25 @@
 	"scripts": {
 		"build": "wp-scripts build --webpack-src-dir=src/blocks --output-path=build --blocks-manifest",
 		"start": "wp-scripts start --webpack-src-dir=src/blocks --output-path=build --blocks-manifest",
-		"lint:js": "wp-scripts lint-js src/blocks --no-error-on-unmatched-pattern",
+		"lint:js": "wp-scripts lint-js src/blocks tests playwright.config.js vitest.config.mjs --no-error-on-unmatched-pattern",
 		"lint:css": "wp-scripts lint-style \"src/blocks/**/*.{css,scss}\" --allow-empty-input",
 		"lint:php": "composer lint",
 		"format": "wp-scripts format",
 		"env": "wp-env",
 		"env:test": "wp-env --config=.wp-env.test.json",
-		"test:php": "wp-env run --config=.wp-env.test.json --env-cwd=wp-content/plugins/ucf-degree-cpt-plugin cli vendor/bin/phpunit"
+		"test:php": "wp-env run --config=.wp-env.test.json --env-cwd=wp-content/plugins/ucf-degree-cpt-plugin cli vendor/bin/phpunit",
+		"test:js": "wp-scripts test-unit-js",
+		"test:e2e": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json"
 	},
 	"engines": {
 		"node": ">=22"
 	},
 	"devDependencies": {
+		"@playwright/test": "^1.63.0",
+		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
 		"@wordpress/env": "^12.2.0",
-		"@wordpress/scripts": "^37.2.0"
+		"@wordpress/scripts": "^37.2.0",
+		"vite": "^8.4.0",
+		"vitest": "^5.1.2"
 	}
 }

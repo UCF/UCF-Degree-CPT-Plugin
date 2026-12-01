@@ -210,7 +210,7 @@ None, though this plugin supports the [Query Terms by Post Types plugin](https:/
 
 Requires Node 22 and Composer. Run `npm install` and `composer install`, then `npm run build` to compile blocks into `build/` (committed, because Composer installs the plugin from this repository), `npm run start` to rebuild while you work, and `npm run lint:js`, `npm run lint:css` and `composer lint` to check code. `README.md` and `readme.txt` are maintained by hand; keep them in step.
 
-Tests need Docker, which `wp-env` runs WordPress in. Start the test site with `npm run env:test start`, then run `npm run test:php` for the PHP tests. They never reach the network: Search Service responses are recorded in `tests/fixtures/search-service/`, and `bin/record-fixtures` re-records them from a non-production service. `npm run env start` starts a separate development site at http://localhost:8888.
+Tests need Docker, which `wp-env` runs WordPress in. Start the test site with `npm run env:test start`, then run `npm run test:php` for the PHP tests and `npm run test:e2e` for the editor tests (Playwright). `npm run test:js` runs the JavaScript unit tests (Vitest) and needs no site. They never reach the network: Search Service responses are recorded in `tests/fixtures/search-service/`, and `bin/record-fixtures` re-records them from a non-production service. `npm run env start` starts a separate development site at http://localhost:8888.
 
 = Wishlist/TODOs =
 * Provide simple default templates that can be overridden in the theme.
