@@ -3,8 +3,12 @@
 	"core": null,
 	"phpVersion": "8.4",
 	"port": 8889,
+	"config": {
+		"WP_HTTP_BLOCK_EXTERNAL": true
+	},
 	"mappings": {
-		"wp-content/plugins/ucf-degree-cpt-plugin": "."
+		"wp-content/plugins/ucf-degree-cpt-plugin": ".",
+		"wp-content/mu-plugins": "./tests/e2e/mu-plugins"
 	},
 	"testsEnvironment": false
 }

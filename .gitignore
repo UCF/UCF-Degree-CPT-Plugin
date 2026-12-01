@@ -12,3 +12,6 @@ vendor
 # Debug files and test caches
 npm-debug.log
 .phpunit.result.cache
+
+# Playwright output (traces, screenshots, the signed-in session)
+artifacts
